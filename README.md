@@ -10,11 +10,11 @@
 - ST7789：SCL=GPIO21, SDA=GPIO47, RES=GPIO45, DC=GPIO40, CS=GPIO41, BLK=GPIO42, VCC=3.3V
 
 ### DRV8833 电机
-- AIN1=GPIO17, AIN2=GPIO13（左电机，AO1/AO2接电机）
-- BIN1=GPIO8, BIN2=GPIO9（右电机，BO1/BO2接电机）
-- EEP/SLP=GPIO12
-- VM=电机电源单独供电（3-10V，如2节锂电池7.4V或5V），GND与ESP32共地
-- VM旁并联470uF电容；电机两端可并联0.1uF瓷片电容减干扰
+- IN1=GPIO14, IN2=GPIO13（电机A，OUT1/OUT2接电机）
+- IN3=GPIO12, IN4=GPIO11（电机B，OUT3/OUT4接电机）
+- EEP由模块J2跳线使能，不接GPIO
+- VCC=电机电源（图中经开关接升压板5V），GND与ESP32共地
+- VCC旁并联470uF电容；电机两端可并联0.1uF瓷片电容减干扰
 
 ## 固件集成（电机部分需自己编译）
 

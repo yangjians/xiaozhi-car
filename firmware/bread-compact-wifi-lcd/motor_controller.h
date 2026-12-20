@@ -1,8 +1,9 @@
 // motor_controller.h
 // DRV8833 dual DC motor driver + Xiaozhi MCP tools (voice-controlled car)
 // Hardware: ESP32-S3 N16R8, DRV8833 module
-// Wiring: AIN1=GPIO17 AIN2=GPIO13 (left motor), BIN1=GPIO8 BIN2=GPIO9 (right motor),
-//         EEP/SLP=GPIO12, VM = separate motor power supply, GND common with ESP32.
+// Wiring (per user's wiring diagram): IN1=GPIO14 IN2=GPIO13 (motor A, OUT1/OUT2),
+//         IN3=GPIO12 IN4=GPIO11 (motor B, OUT3/OUT4), EEP enabled by J2 jumper on module,
+//         VCC = motor power supply, GND common with ESP32.
 #pragma once
 
 #include <driver/gpio.h>
@@ -11,21 +12,15 @@
 #include <esp_timer.h>
 #include "mcp_server.h"
 
-#define MOTOR_AIN1_GPIO GPIO_NUM_17
-#define MOTOR_AIN2_GPIO GPIO_NUM_13
-#define MOTOR_BIN1_GPIO GPIO_NUM_8
-#define MOTOR_BIN2_GPIO GPIO_NUM_9
-#define MOTOR_EEP_GPIO  GPIO_NUM_12
+#define MOTOR_AIN1_GPIO GPIO_NUM_14  // IN1
+#define MOTOR_AIN2_GPIO GPIO_NUM_13  // IN2
+#define MOTOR_BIN1_GPIO GPIO_NUM_12  // IN3
+#define MOTOR_BIN2_GPIO GPIO_NUM_11  // IN4
 
 class MotorController {
 public:
     MotorController() {
-        // Enable pin (EEP/SLP) high = driver awake
-        gpio_config_t io_conf = {};
-        io_conf.pin_bit_mask = (1ULL << MOTOR_EEP_GPIO);
-        io_conf.mode = GPIO_MODE_OUTPUT;
-        gpio_config(&io_conf);
-        gpio_set_level(MOTOR_EEP_GPIO, 1);
+        // EEP is enabled by the J2 jumper on the DRV8833 module (no GPIO needed)
 
         // LEDC PWM: 20 kHz (above audible range), 10-bit resolution
         ledc_timer_config_t timer = {};
