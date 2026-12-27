@@ -10,6 +10,14 @@
 #include "motor_controller.h"
 #include "led/single_led.h"
 
+#if defined(CONFIG_LCD_ST7789_240X320) && defined(CONFIG_LANGUAGE_ZH_CN) && \
+    defined(CONFIG_USE_WECHAT_MESSAGE_STYLE)
+#include "beijing_display.h"
+using BoardDisplay = BeijingDisplay;
+#else
+using BoardDisplay = SpiLcdDisplay;
+#endif
+
 #include <esp_log.h>
 #include <driver/i2c_master.h>
 #include <esp_lcd_panel_vendor.h>
@@ -119,12 +127,14 @@ private:
 #ifdef  LCD_TYPE_GC9A01_SERIAL
         panel_config.vendor_config = &gc9107_vendor_config;
 #endif
-        display_ = new SpiLcdDisplay(panel_io, panel,
-                                    DISPLAY_WIDTH, DISPLAY_HEIGHT, DISPLAY_OFFSET_X, DISPLAY_OFFSET_Y, DISPLAY_MIRROR_X, DISPLAY_MIRROR_Y, DISPLAY_SWAP_XY);
+        display_ =
+            new BoardDisplay(panel_io, panel, DISPLAY_WIDTH, DISPLAY_HEIGHT, DISPLAY_OFFSET_X,
+                             DISPLAY_OFFSET_Y, DISPLAY_MIRROR_X, DISPLAY_MIRROR_Y, DISPLAY_SWAP_XY);
     }
 
     void InitializeButtons() {
         boot_button_.OnClick([this]() {
+            if (GetCarController().StopIfMoving()) return;
             auto& app = Application::GetInstance();
             if (app.GetDeviceState() == kDeviceStateStarting) {
                 EnterWifiConfigMode();
@@ -134,10 +144,22 @@ private:
         });
     }
 
+    static MotorController& GetCarController() {
+        static MotorController motor([](const char* message) {
+            // 巡航提示来自静态字符串，切换至应用主任务更新屏幕。
+            Application::GetInstance().Schedule([message]() {
+                if (auto* display = Board::GetInstance().GetDisplay()) {
+                    display->ShowNotification(message, 4000);
+                }
+            });
+        });
+        return motor;
+    }
+
     // 物联网初始化，添加对 AI 可见设备
     void InitializeTools() {
         static LampController lamp(LAMP_GPIO);
-        static MotorController motor;  // DRV8833 car motors (MCP voice control)
+        GetCarController();
     }
 
 public:
@@ -145,12 +167,16 @@ public:
         boot_button_(BOOT_BUTTON_GPIO) {
         InitializeSpi();
         InitializeLcdDisplay();
-        InitializeButtons();
         InitializeTools();
+        InitializeButtons();
         if (DISPLAY_BACKLIGHT_PIN != GPIO_NUM_NC) {
             GetBacklight()->RestoreBrightness();
         }
         
+    }
+
+    void SetRemoteControlAvailable(bool available) override {
+        GetCarController().SetRemoteControlAvailable(available);
     }
 
     virtual Led* GetLed() override {
